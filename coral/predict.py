@@ -46,8 +46,7 @@ def linear_calibration(ref_scores, ref_values):
 def anchor(query_scores, ref_scores, ref_values, readout="knn", return_source=False):
     """Turn relative scores into absolute values using the reference pool.
 
-    ``knn``     local mean of the reference molecules nearest in score (default,
-                and what every number in the paper uses).
+    ``knn``     local mean of the reference molecules nearest in score.
     ``linear``  one global least-squares line fitted on the reference pool.
     ``hybrid``  ``knn`` inside the reference value range, ``linear`` outside it.
                 The kNN window is a local average, so it can never return a value
