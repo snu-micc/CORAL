@@ -7,7 +7,7 @@ import torch
 
 from coral.data import MolPool, build_dataset, read_table, save_dataset
 from coral.model import load_model
-from coral.predict import predict, regression_metrics
+from coral.predict import READOUTS, predict, regression_metrics
 
 METRICS = ["mae", "rmse", "r2", "spearman"]
 
@@ -35,6 +35,8 @@ def main():
     parser.add_argument("-r", "--reference", required=True)
     parser.add_argument("-i", "--input", required=True, nargs="+")
     parser.add_argument("-o", "--output", default="predictions.csv")
+    parser.add_argument("--readout", default="knn", choices=READOUTS,
+                        help="how reference scores become values (default: knn)")
     parser.add_argument("--device", default="")
     args = parser.parse_args()
 
@@ -46,7 +48,7 @@ def main():
     if not reference.labeled:
         raise ValueError("every molecule in the reference file needs a value")
 
-    print(f"device={device}  reference={len(reference)}")
+    print(f"device={device}  reference={len(reference)}  readout={args.readout}")
 
     temporary = [ref_tmp]
     summary = []
@@ -57,9 +59,14 @@ def main():
         pool, tmp = load_pool(path, workers=4)
         temporary.append(tmp)
 
-        values, scores = predict(model, pool, reference, device)
+        values, scores, source = predict(model, pool, reference, device,
+                                         readout=args.readout, return_source=True)
 
         table = pd.DataFrame({"smiles": pool.smiles, "score": scores, "prediction": values})
+        if args.readout == "hybrid":
+            table["readout"] = source
+            outside = int((source == "linear").sum())
+            print(f"{name_of(path)}: {outside} / {len(pool)} outside the reference range")
         if pool.labeled:
             table["value"] = pool.values
             table["error"] = table["prediction"] - table["value"]
