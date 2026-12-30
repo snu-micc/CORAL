@@ -87,6 +87,7 @@ def main():
     for path in temporary:
         if path and os.path.exists(path):
             os.unlink(path)
+            
 
 
 if __name__ == "__main__":
