@@ -6,6 +6,7 @@ from tqdm.auto import tqdm
 
 TOLERANCE_RATIO = 0.15
 READOUTS = ("knn", "linear", "hybrid")
+DEFAULT_READOUT = "hybrid"
 
 
 def neighbor_count(n):
@@ -43,14 +44,13 @@ def linear_calibration(ref_scores, ref_values):
     return float(coefficients[0]), float(coefficients[1])
 
 
-def anchor(query_scores, ref_scores, ref_values, readout="knn", return_source=False):
+def anchor(query_scores, ref_scores, ref_values, readout=DEFAULT_READOUT, return_source=False):
     """Turn relative scores into absolute values using the reference pool.
 
     ``knn``     local mean of the reference molecules nearest in score.
     ``linear``  one global least-squares line fitted on the reference pool.
-    ``hybrid``  ``knn`` inside the reference value range, ``linear`` outside it.
-                The kNN window is a local average, so it can never return a value
-                beyond the range the reference pool covers; the line can.
+    ``hybrid``  (default) use the linear prediction if it falls outside the
+                range of measured reference values. Otherwise use ``knn``.
 
     With ``return_source`` the per-molecule read-out actually used is returned too.
     """
@@ -93,7 +93,7 @@ def anchor(query_scores, ref_scores, ref_values, readout="knn", return_source=Fa
 
 
 def predict(model, query_pool, reference_pool, device, batch_size=512, amp=True,
-            progress=True, readout="knn", return_source=False):
+            progress=True, readout=DEFAULT_READOUT, return_source=False):
     ref_scores = score_graphs(model, reference_pool.graphs, device, batch_size, amp,
                               desc="reference" if progress else None)
     query_scores = score_graphs(model, query_pool.graphs, device, batch_size, amp,

@@ -39,7 +39,9 @@ def effective_temperature(base, min_delta):
 
 
 def evaluate_pool(model, pool, reference_pool, device, amp):
-    estimates, _ = predict(model, pool, reference_pool, device, amp=amp, progress=False)
+    # Keep checkpoint selection independent of the inference default.
+    estimates, _ = predict(model, pool, reference_pool, device, amp=amp, progress=False,
+                           readout="knn")
     return regression_metrics(pool.values, estimates)
 
 

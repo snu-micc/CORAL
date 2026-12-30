@@ -40,7 +40,7 @@ Experimental pKa data was collected from
 
 Two curated sets are in `data/`:
 
-| file | molecules | role |
+| file | entries | role |
 |---|---|---|
 | `acid.csv` | 7,080 | acidic pKa; reference pool for the released acidic model |
 | `base.csv` | 8,447 | basic pKa; reference pool for the released basic model |
@@ -76,6 +76,10 @@ python predict.py -m models/coral_pka_acid.pt \
 `-r` and `-i` take a `.csv` or a `.npz` made by `preprocess.py`. Pass several files to `-i` and
 each gets its own output file.
 
+The default `hybrid` mode fits a line to the reference scores and measured values.
+If the linear prediction falls outside the range of measured reference values, CORAL
+uses that prediction. Otherwise it averages nearby reference values in score space.
+Use `--readout knn` for local averaging alone or `--readout linear` for the global fit.
 
 ## Full Pipeline
 
@@ -114,8 +118,8 @@ epoch    1  loss 0.6555 | val mae 1.409 rmse 2.035 r2 0.595 rho 0.777
 epoch    2  loss 0.6043 | val mae 1.456 rmse 2.143 r2 0.551 rho 0.780
 ```
 
-`best.pt` is the epoch with the lowest validation RMSE; `last.pt` is written once when training
-ends.
+Training uses `knn` for validation. With `--valid`, `best.pt` stores the checkpoint with the
+lowest validation RMSE. Training saves `last.pt` at the end.
 
 | option | default |
 |---|---|
@@ -140,7 +144,7 @@ python predict.py -m runs/mymodel/best.pt \
                   -o runs/pred.csv
 ```
 
-When the input has a `value` column, metrics are printed and written next to the predictions.
+When the input has a `value` column, the command prints summary metrics for each file.
 
 ```
 dataset                  n        mae       rmse         r2   spearman
@@ -149,7 +153,8 @@ test_b                 112     0.8051     1.1289     0.8041     0.8781
 ```
 
 Output columns are `smiles`, `score` (position on the learned axis), `prediction`, and `value` and
-`error` when ground truth is available.
+`error` when ground truth is available. In `hybrid` mode, the `readout` column shows
+whether each prediction used `knn` or `linear`.
 
 | option | default |
 |---|---|
@@ -157,9 +162,13 @@ Output columns are `smiles`, `score` (position on the learned axis), `prediction
 | `-r, --reference` | required |
 | `-i, --input` | required, one or more files |
 | `-o, --output` | `predictions.csv` |
+| `--readout` | `hybrid` |
 | `--device` | auto |
 
 ### Step 3. Use from Python
+
+`predict()` and `anchor()` default to `readout="hybrid"`. Pass `readout="knn"` or
+`readout="linear"` to select a single method.
 
 ```python
 import torch

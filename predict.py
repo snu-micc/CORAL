@@ -7,7 +7,7 @@ import torch
 
 from coral.data import MolPool, build_dataset, read_table, save_dataset
 from coral.model import load_model
-from coral.predict import READOUTS, predict, regression_metrics
+from coral.predict import DEFAULT_READOUT, READOUTS, predict, regression_metrics
 
 METRICS = ["mae", "rmse", "r2", "spearman"]
 
@@ -35,8 +35,8 @@ def main():
     parser.add_argument("-r", "--reference", required=True)
     parser.add_argument("-i", "--input", required=True, nargs="+")
     parser.add_argument("-o", "--output", default="predictions.csv")
-    parser.add_argument("--readout", default="knn", choices=READOUTS,
-                        help="how reference scores become values (default: knn)")
+    parser.add_argument("--readout", default=DEFAULT_READOUT, choices=READOUTS,
+                        help="how reference scores become values (default: %(default)s)")
     parser.add_argument("--device", default="")
     args = parser.parse_args()
 
